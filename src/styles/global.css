@@ -1,0 +1,211 @@
+/* =================================================================
+   Liquid Ink Washi — global styles
+   - washi/parchment paper generated entirely in CSS (gradients +
+     SVG turbulence grain + fibers + browned vignette)
+   - app shell, title block, and the custom brush cursor
+   ================================================================= */
+
+:root {
+  --font-display: "Shippori Mincho", "Hiragino Mincho ProN", serif;
+  --font-brush: "Yuji Syuku", "Shippori Mincho", serif; /* sumi brush calligraphy */
+  --font-ui: "Zen Kaku Gothic New", "Hiragino Sans", system-ui, sans-serif;
+
+  --paper: #ece2cc; /* base washi ivory */
+  --ink-strong: #2c2722; /* primary text */
+  --ink-soft: #6e6151; /* secondary text */
+  --seal: #b23a2e; /* hanko vermilion accent */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink-strong);
+  font-family: var(--font-ui);
+  overflow: hidden; /* full-bleed canvas, no scrollbars */
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.app {
+  position: fixed;
+  inset: 0;
+}
+
+/* -----------------------------------------------------------------
+   Paper stage + washi texture
+   The canvas multiplies over this, so the texture must live *behind*
+   it (lower z-index) for the ink to read as pigment soaking the paper.
+   ----------------------------------------------------------------- */
+
+.ink-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate; /* contain the canvas's mix-blend-mode */
+  /* browned, slightly uneven edges — like an aged sheet */
+  box-shadow:
+    inset 0 0 200px rgba(74, 52, 28, 0.3),
+    inset 0 0 70px rgba(74, 52, 28, 0.14);
+}
+
+/* fine paper grain */
+.ink-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+  background-size: 180px 180px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* long, soft washi fibers (stretched turbulence) */
+.ink-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  mix-blend-mode: multiply;
+  background-size: 360px 360px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.012 0.45' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+}
+
+/* washi: warm ivory with a soft off-center glow */
+.ink-stage--washi {
+  background-color: #ece2cc;
+  background-image: radial-gradient(
+    120% 90% at 32% 22%,
+    #f3ebd7 0%,
+    #e8ddc3 46%,
+    #ddccab 100%
+  );
+}
+
+/* parchment: deeper, more amber and aged */
+.ink-stage--parchment {
+  background-color: #e3d2ac;
+  background-image: radial-gradient(
+    120% 90% at 35% 25%,
+    #ece0bd 0%,
+    #ddc99e 50%,
+    #cdb47f 100%
+  );
+}
+
+/* plain: flat, quiet paper */
+.ink-stage--plain {
+  background-color: #efe9da;
+  background-image: none;
+}
+.ink-stage--plain::before,
+.ink-stage--plain::after {
+  display: none;
+}
+
+/* The ink layer. mix-blend-mode: multiply makes overlapping inks darken
+   and mix subtractively against the paper — the heart of the effect. */
+.ink-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  mix-blend-mode: multiply;
+  touch-action: none; /* let us paint on touch without scrolling */
+  cursor: none; /* replaced by the custom ring below */
+}
+
+/* Custom brush cursor: a thin ring sized to the current brush radius. */
+.ink-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(54, 40, 24, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease, width 0.12s ease, height 0.12s ease;
+  mix-blend-mode: multiply;
+}
+
+/* Touch devices have no hover cursor — hide the ring there. */
+@media (hover: none) {
+  .ink-canvas {
+    cursor: auto;
+  }
+  .ink-cursor {
+    display: none;
+  }
+}
+
+/* -----------------------------------------------------------------
+   Title block
+   ----------------------------------------------------------------- */
+
+.app-head {
+  position: absolute;
+  top: 26px;
+  left: 30px;
+  z-index: 5;
+  pointer-events: none; /* never intercept painting */
+  user-select: none;
+}
+
+.app-head__title {
+  margin: 0;
+  font-family: var(--font-brush);
+  font-weight: 400;
+  font-size: clamp(1.9rem, 4.4vw, 2.7rem);
+  letter-spacing: 0.16em;
+  line-height: 1.05;
+  color: var(--ink-strong);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+@media (max-width: 640px) {
+  .app-head {
+    top: 16px;
+    left: 16px;
+  }
+}
+
+/* Shown only if WebGL2 is unavailable. */
+.ink-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+/* Respect reduced-motion: the panel/cursor transitions calm down.
+   (The ink loop itself is gentle by design.) */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
